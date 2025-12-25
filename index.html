@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التلوين الاحترافي Pro V5</title>
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/3706/3706223.png">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Cairo:wght@400;700&family=Lateef&family=Tajawal&display=swap" rel="stylesheet">
+    <style>
+        :root { --main: #5a67d8; --bg: #f8fafc; --card: #ffffff; }
+        body { background: var(--bg); font-family: 'Cairo', sans-serif; padding: 20px; direction: rtl; }
+        .container { max-width: 1000px; margin: auto; background: var(--card); padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        textarea { width: 100%; height: 120px; border: 2px solid #cbd5e0; border-radius: 12px; padding: 15px; font-size: 1.2rem; outline: none; transition: 0.3s; }
+        textarea:focus { border-color: var(--main); }
+        
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 15px; background: #f1f5f9; padding: 20px; border-radius: 15px; margin: 20px 0; }
+        .color-item { display: flex; flex-direction: column; align-items: center; font-size: 0.8rem; font-weight: bold; }
+        .color-item input { border: none; width: 45px; height: 45px; cursor: pointer; background: none; }
+
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 10px; color: white; cursor: pointer; font-weight: bold; min-width: 120px; }
+        .btn-primary { background: #5a67d8; }
+        .btn-success { background: #2f855a; }
+        .btn-info { background: #3182ce; }
+        .btn-danger { background: #e53e3e; }
+
+        #result { 
+            padding: 40px; border: 3px solid #5a67d8; border-radius: 15px; background: white; 
+            min-height: 150px; text-align: right; line-height: 2.5; white-space: pre-wrap;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+            .container { box-shadow: none; border: none; width: 100%; }
+            #result { border: none; font-size: 40pt !important; line-height: 3; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="no-print">
+        <h2 style="text-align: center; color: var(--main);">🎨 محرك التلوين والتشكيل الذكي</h2>
+        <textarea id="inputText" oninput="processAll()" placeholder="ضع النص هنا مع التشكيل... مثال: مُحمَّدٌ رَسُولُ اللَّهِ"></textarea>
+
+        <div class="settings-grid">
+            <div class="color-item"><label>الفتحة</label><input type="color" id="fatha" value="#e74c3c"></div>
+            <div class="color-item"><label>الضمة</label><input type="color" id="damma" value="#3498db"></div>
+            <div class="color-item"><label>الكسرة</label><input type="color" id="kasra" value="#f1c40f"></div>
+            <div class="color-item"><label>تنوين فتح</label><input type="color" id="t_fatha" value="#e67e22"></div>
+            <div class="color-item"><label>تنوين ضم</label><input type="color" id="t_damma" value="#d35400"></div>
+            <div class="color-item"><label>تنوين كسر</label><input type="color" id="t_kasra" value="#c0392b"></div>
+            <div class="color-item"><label>شدة + فتحة</label><input type="color" id="sh_fatha" value="#27ae60"></div>
+            <div class="color-item"><label>شدة + ضمة</label><input type="color" id="sh_damma" value="#2980b9"></div>
+            <div class="color-item"><label>شدة + كسرة</label><input type="color" id="sh_kasra" value="#8e44ad"></div>
+            <div class="color-item"><label>السكون</label><input type="color" id="sukun" value="#7f8c8d"></div>
+            <div class="color-item"><label>المدود</label><input type="color" id="mad" value="#ff00ff"></div>
+            <div class="color-item"><label>حروف النص</label><input type="color" id="charColor" value="#000000"></div>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="processAll()">تلوين النص ✨</button>
+            <button class="btn btn-info" onclick="speak()">استماع صوتي 🔊</button>
+            <button class="btn btn-success" onclick="copyResult()">نسخ للورد 📋</button>
+            <button class="btn btn-danger" onclick="window.print()">طباعة ملونة 🖨️</button>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+            <label>حجم الخط: </label>
+            <input type="range" id="fSize" min="20" max="120" value="50" oninput="processAll()">
+            <select id="fFamily" onchange="processAll()" style="padding: 5px; border-radius: 5px;">
+                <option value="'Amiri'">خط المصحف</option>
+                <option value="'Cairo'">خط كايرو</option>
+                <option value="'Lateef'">خط المهند</option>
+                <option value="'Tajawal'">خط بسيط</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    function processAll() {
+        const text = document.getElementById('inputText').value;
+        const resDiv = document.getElementById('result');
+        const cColor = document.getElementById('charColor').value;
+        const mColor = document.getElementById('mad').value;
+
+        // خريطة الألوان
+        const colors = {
+            '\u064E': document.getElementById('fatha').value,   // فتحة
+            '\u064F': document.getElementById('damma').value,   // ضمة
+            '\u0650': document.getElementById('kasra').value,   // كسرة
+            '\u064B': document.getElementById('t_fatha').value, // تنوين فتح
+            '\u064C': document.getElementById('t_damma').value, // تنوين ضم
+            '\u064D': document.getElementById('t_kasra').value, // تنوين كسر
+            '\u0652': document.getElementById('sukun').value    // سكون
+        };
+
+        const sh_f = document.getElementById('sh_fatha').value;
+        const sh_d = document.getElementById('sh_damma').value;
+        const sh_k = document.getElementById('sh_kasra').value;
+
+        let html = "";
+        const chars = Array.from(text);
+
+        for (let i = 0; i < chars.length; i++) {
+            let char = chars[i];
+            let next = chars[i+1];
+            let after = chars[i+2];
+
+            if (Object.values(colors).includes(char) || char === '\u0651') continue;
+
+            // 1. شدة مع حركة
+            if (next === '\u0651') {
+                let finalShColor = "#000"; // افتراضي
+                if (after === '\u064E') finalShColor = sh_f;
+                else if (after === '\u064F') finalShColor = sh_d;
+                else if (after === '\u0650') finalShColor = sh_k;
+
+                html += `<span style="color:${cColor}">${char}</span><span style="color:${finalShColor}">\u0651${after || ''}</span>`;
+                i += (after && colors[after]) ? 2 : 1;
+            } 
+            // 2. حركة عادية أو تنوين
+            else if (next && colors[next]) {
+                html += `<span style="color:${cColor}">${char}</span><span style="color:${colors[next]}">${next}</span>`;
+                i++;
+            }
+            // 3. مدود
+            else if (['ا', 'و', 'ي', 'ى'].includes(char)) {
+                html += `<span style="color:${mColor}">${char}</span>`;
+            }
+            // 4. حرف عادي
+            else {
+                html += `<span style="color:${cColor}">${char}</span>`;
+            }
+        }
+
+        resDiv.innerHTML = html;
+        resDiv.style.fontSize = document.getElementById('fSize').value + 'px';
+        resDiv.style.fontFamily = document.getElementById('fFamily').value;
+    }
+
+    function speak() {
+        const text = document.getElementById('inputText').value;
+        if (!text) return alert("اكتب نصاً أولاً");
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance(text);
+        msg.lang = 'ar-SA';
+        msg.rate = 0.8;
+        window.speechSynthesis.speak(msg);
+    }
+
+    function copyResult() {
+        const range = document.createRange();
+        range.selectNode(document.getElementById("result"));
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        document.execCommand("copy");
+        alert("تم نسخ النص الملون! يمكنك الآن لصقه في برنامج Word.");
+    }
+
+    // إيقاظ محرك الأصوات
+    window.speechSynthesis.onvoiceschanged = function() {
+        window.speechSynthesis.getVoices();
+    };
+
+    window.onload = processAll;
+</script>
+
+</body>
+</html>
